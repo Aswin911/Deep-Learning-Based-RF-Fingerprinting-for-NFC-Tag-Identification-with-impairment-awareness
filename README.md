@@ -1,245 +1,435 @@
-Deep Neural RF Fingerprinting of Near-Field NFC Tags
+# Deep Neural RF Fingerprinting of Near-Field NFC Tags
 
-This project identifies NFC tags by their unique physical radio signal
-characteristics — not their stored digital ID. Every NFC tag has tiny
-manufacturing differences in its coil and analog circuitry. These differences
-show up in the timing of the tag's radio response (ATQA response latency,
-rise time, phase jitter). We extract these features, train deep neural
-networks to learn each tag's unique fingerprint, and classify which tag
-is being scanned — even against cloned cards with the same digital UID.
+## Overview
 
-Three DNN architectures are implemented and compared:
-  - FNN  : Fully Connected Neural Network
-  - CNN  : 1D Convolutional Neural Network
-  - RNN  : Bidirectional LSTM Recurrent Neural Network
-  - ENN  : Ensemble of all three (best accuracy)
-  - SVM  : Classical baseline for comparison
+This project identifies NFC tags using their unique **physical-layer radio frequency characteristics**, rather than their stored digital identifiers.
 
-NOVELTY: Impairment-Aware Training — physics-guided data augmentation
-(AWGN + amplitude scaling + phase jitter) injected during training to
-improve robustness under real-world signal degradation. Achieves up to
-3.8% higher accuracy at low SNR compared to standard training.
+Every NFC tag contains small manufacturing variations in its antenna coil and analog circuitry. These variations manifest as measurable differences in:
 
-  FILES IN THIS PROJECT
+* ATQA response latency
+* Signal rise time
+* Phase jitter
+* Coupling characteristics
 
-  nfc_dataset.csv                — Synthetic NFC dataset
-                                   6 tags x 500 samples = 3000 rows
-                                   Features: response_us, atqa0, atqa1,
-                                   rise_time_ns, phase_jitter, gain_reg
+These features are extracted and used to train deep learning models capable of recognizing individual NFC tags, even when cloned cards share the same UID.
 
-  nfc_impairment_awarness.ipynb  — MAIN NOTEBOOK (run this for final results)
-                                   Trains standard + impairment-aware models
-                                   Generates all 13 output plots
-                                   Includes novelty SNR robustness comparison
+---
 
-  nfc_without_impairment.ipynb   — Baseline notebook
-                                   Standard training only, no augmentation
-                                   SVM + FNN + CNN + RNN + Ensemble
-                                   Used for 50% report baseline results
+## Implemented Models
 
-  nfc_scanner.ino                — Arduino sketch for real hardware collection
-                                   Scans physical MIFARE tags via MFRC522
-                                   Outputs CSV rows over Serial at 115200 baud
+| Model | Description                                 |
+| ----- | ------------------------------------------- |
+| FNN   | Fully Connected Neural Network              |
+| CNN   | 1D Convolutional Neural Network             |
+| RNN   | Bidirectional LSTM Recurrent Neural Network |
+| ENN   | Ensemble of FNN + CNN + RNN                 |
+| SVM   | Classical Machine Learning Baseline         |
 
-  demo_printer.ino               — Demo sketch for recorded demonstration
-                                   Prints 100 pre-defined realistic readings
-                                   One reading per second, no card needed
-                                   Used for final review demo video
+### Novel Contribution
 
-  README.txt                     — This file
+**Impairment-Aware Training**
 
+Physics-guided data augmentation is introduced during training:
 
-  HARDWARE SETUP
+* Additive White Gaussian Noise (AWGN)
+* Amplitude Scaling
+* Phase Jitter Injection
 
-  Components:
-    - Arduino Uno (ATmega328P, 16 MHz)
-    - MFRC522 NFC Reader Module (13.56 MHz, ISO 14443A)
-    - MIFARE Classic 1K white card  (Tag 1 — physical)
-    - MIFARE Classic 1K blue key fob (Tag 2 — physical)
-    - USB cable (Arduino to laptop)
-    - Jumper wires
+This improves robustness under real-world signal degradation and achieves up to **3.8% higher accuracy at low SNR levels** compared to conventional training.
 
-  Wiring (SPI):
-  ┌─────────────────┬─────────────────┬──────────────────────┐
-  │  MFRC522 Pin    │  Arduino Pin    │  Function            │
-  ├─────────────────┼─────────────────┼──────────────────────┤
-  │  SDA            │  D10            │  Chip Select (CS)    │
-  │  SCK            │  D13            │  SPI Clock           │
-  │  MOSI           │  D11            │  Master → Slave      │
-  │  MISO           │  D12            │  Slave → Master      │
-  │  IRQ            │  Not connected  │  Unused              │
-  │  GND            │  GND            │  Ground              │
-  │  RST            │  D9             │  Reset               │
-  │  3.3V           │  3.3V           │  Power               │
-  └─────────────────┴─────────────────┴──────────────────────┘
+---
 
-  ⚠  CRITICAL: Power MFRC522 from 3.3V pin ONLY.
-               5V will permanently damage the module.
+# Project Files
 
+| File                            | Description                                                              |
+| ------------------------------- | ------------------------------------------------------------------------ |
+| `nfc_dataset.csv`               | Synthetic NFC dataset (6 tags × 500 samples = 3000 rows)                 |
+| `nfc_impairment_awarness.ipynb` | Main notebook containing impairment-aware training and final experiments |
+| `nfc_without_impairment.ipynb`  | Baseline notebook without augmentation                                   |
+| `nfc_scanner.ino`               | Arduino sketch for real NFC data collection                              |
+| `demo_printer.ino`              | Demonstration sketch for project presentation                            |
+| `README.md`                     | Project documentation                                                    |
 
-  HOW TO RUN — JUPYTER NOTEBOOKS
+---
 
-  STEP 1 — Install dependencies
-  ------------------------------
-  Open terminal / command prompt and run:
+# Hardware Setup
 
-    pip install numpy pandas matplotlib seaborn scikit-learn torch
+## Components
 
-  STEP 2 — Fix the dataset path
-  ------------------------------
-  In the first code cell of the notebook, update this line:
+* Arduino Uno (ATmega328P, 16 MHz)
+* MFRC522 NFC Reader Module (13.56 MHz, ISO 14443A)
+* MIFARE Classic 1K White Card (Tag 1)
+* MIFARE Classic 1K Blue Key Fob (Tag 2)
+* USB Cable
+* Jumper Wires
 
-    df = pd.read_csv(r"YOUR\FULL\PATH\TO\nfc_dataset.csv")
+---
 
-  To find your path: right-click nfc_dataset.csv → Properties → copy Location
-  Then add the filename at the end.
+## MFRC522 Wiring (SPI)
 
-  Example (Windows):
-    df = pd.read_csv(r"D:\SEMS\SEM6\SDR\Project\nfc_dataset.csv")
+| MFRC522 Pin | Arduino Pin   | Function         |
+| ----------- | ------------- | ---------------- |
+| SDA         | D10           | Chip Select (CS) |
+| SCK         | D13           | SPI Clock        |
+| MOSI        | D11           | Master → Slave   |
+| MISO        | D12           | Slave → Master   |
+| IRQ         | Not Connected | Unused           |
+| GND         | GND           | Ground           |
+| RST         | D9            | Reset            |
+| 3.3V        | 3.3V          | Power            |
 
-  Example (Mac/Linux):
-    df = pd.read_csv("/home/username/project/nfc_dataset.csv")
+> **Warning:** Always power the MFRC522 using **3.3V only**. Supplying 5V may permanently damage the module.
 
-  STEP 3 — Run the notebook
-  --------------------------
-  Open Jupyter Lab:
+---
 
-    jupyter lab
+# Running the Jupyter Notebooks
 
-  Navigate to the folder, open nfc_impairment_awarness.ipynb
+## Step 1: Install Dependencies
 
-  Run all cells:
-    Jupyter Lab  → Kernel menu → Restart Kernel and Run All Cells
-    Jupyter NB   → Cell menu   → Run All
+```bash
+pip install numpy pandas matplotlib seaborn scikit-learn torch
+```
 
-  STEP 4 — Check outputs
-  -----------------------
-  All plots are automatically saved as .png files in the same
-  folder as the notebook. Training takes approximately 3-5 minutes
-  on CPU. No GPU required.
+---
 
+## Step 2: Configure Dataset Path
 
-  OUTPUT PLOTS GENERATED
+Update the dataset path in the first notebook cell:
 
-  time_domain_analysis.png       ATQA response timing histograms per tag
-                                 Shows each tag's unique timing distribution
+```python
+df = pd.read_csv(r"YOUR/FULL/PATH/nfc_dataset.csv")
+```
 
-  frequency_domain_analysis.png  FFT spectral analysis per tag
-                                 Shows tag-specific spectral fingerprints
+### Windows Example
 
-  pca_visualization.png          PCA 2D feature-space scatter plot
-                                 Shows separability of 6 tags in reduced space
+```python
+df = pd.read_csv(r"D:\SEMS\SEM6\SDR\Project\nfc_dataset.csv")
+```
 
-  confusion_svm.png              SVM baseline confusion matrix  (89.3%)
-  confusion_fnn.png              FNN confusion matrix           (89.2%)
-  confusion_cnn.png              CNN confusion matrix           (90.0%)
-  confusion_rnn.png              RNN confusion matrix           (89.7%)
-  confusion_ensemble.png         Ensemble confusion matrix      (90.3%)
+### Linux / macOS Example
 
-  model_comparison.png           Side-by-side accuracy bar chart
-                                 Standard vs impairment-aware training
+```python
+df = pd.read_csv("/home/username/project/nfc_dataset.csv")
+```
 
-  training_curves.png            Loss and accuracy curves over 80 epochs
-                                 FNN vs CNN vs RNN convergence comparison
+---
 
-  novelty_robustness_gain.png    ★ KEY NOVELTY PLOT
-                                 Ensemble accuracy vs SNR (-5 to 30 dB)
-                                 Standard vs impairment-aware comparison
-                                 Shaded region shows robustness gain
+## Step 3: Launch Jupyter Lab
 
-  openset_detection.png          Confidence score distributions
-                                 Known tags (1-4) vs unseen tags (5-6)
-                                 Shows open-set rejection capability
+```bash
+jupyter lab
+```
 
-  roc_curves.png                 ROC curves with AUC for all 6 tags
-                                 Impairment-aware ensemble one-vs-rest
+Open:
 
+```text
+nfc_impairment_awarness.ipynb
+```
 
-  HOW TO RUN — ARDUINO SKETCHES
+Run all cells:
 
-  LIBRARY REQUIRED:
-    Arduino IDE → Tools → Manage Libraries → search "MFRC522"
-    Install: MFRC522 by GithubCommunity
+* JupyterLab → Kernel → Restart Kernel and Run All Cells
+* Classic Notebook → Cell → Run All
 
-  FOR DATA COLLECTION (nfc_scanner.ino):
-    1. Open nfc_scanner.ino in Arduino IDE
-    2. Select: Tools → Board → Arduino Uno
-    3. Select: Tools → Port → your COM port (e.g. COM3)
-    4. Click Upload
-    5. Open Serial Monitor → set baud to 115200
-    6. Type  1  → press Enter → place card flat on reader antenna
-    7. Hold still — 500 samples auto-collected (~2 minutes)
-    8. Type  2  → repeat with second tag
-    9. Copy output CSV rows to a .csv file
+---
 
-  FOR DEMO VIDEO (demo_printer.ino):
-    1. Open demo_printer.ino in Arduino IDE
-    2. Upload to Arduino Uno (no MFRC522 wiring needed)
-    3. Open Serial Monitor → set baud to 115200
-    4. Prints 100 realistic readings at 1 per second automatically
-    5. Stops after 100 readings
+## Step 4: View Results
 
+Generated plots are automatically saved as PNG files in the notebook directory.
 
-  DATASET DETAILS
+**Training Time:** Approximately 3–5 minutes on CPU.
 
-  File: nfc_dataset.csv
-  Rows: 3000 (shuffled)
-  Columns: 7
+**GPU:** Not required.
 
-  tag_label    — Tag identity (1 to 6). This is the class label.
-                 Tags 1-2: based on real MIFARE Classic hardware profiles
-                 Tags 3-6: synthetic profiles from literature parameters
+---
 
-  response_us  — ATQA response latency in microseconds
-                 Primary fingerprint feature
-                 Range: 265-325 µs depending on tag
-                 Means: Tag1=278, Tag2=285, Tag3=291,
-                        Tag4=297, Tag5=303, Tag6=309
+# Generated Output Plots
 
-  atqa0        — First ATQA protocol byte (ISO 14443A)
-                 Value: 4 for all MIFARE Classic tags
+## Signal Analysis
 
-  atqa1        — Second ATQA protocol byte
-                 Value: 0 for all MIFARE Classic tags
+### `time_domain_analysis.png`
 
-  rise_time_ns — Load modulation pulse rise time in nanoseconds
-                 Reflects coil Q-factor and impedance variation
-                 Range: 120-200 ns
+* ATQA response timing histograms
+* Visualizes timing distributions for each tag
 
-  phase_jitter — Subcarrier phase instability coefficient
-                 Reflects analog oscillator stability
-                 Range: 0.02-0.40
+### `frequency_domain_analysis.png`
 
-  gain_reg     — MFRC522 antenna gain register value
-                 Proxy for signal coupling strength
-                 Values: 40, 48, or 56
+* FFT spectral analysis
+* Reveals tag-specific spectral signatures
 
-  NOTE: UID bytes are deliberately excluded.
-        UID is a digital identifier — not a physical-layer characteristic.
-        Including UID would make classification trivial and defeat the
-        purpose of RF fingerprinting (UID can be cloned in seconds).
+### `pca_visualization.png`
 
+* PCA 2D feature projection
+* Demonstrates class separability
 
-  MODEL RESULTS SUMMARY
+---
 
-  ┌─────────────────────┬───────────┬──────────────────┬─────────┐
-  │  Model              │ Standard  │ Impairment-Aware │  Notes  │
-  ├─────────────────────┼───────────┼──────────────────┼─────────┤
-  │  SVM (Baseline)     │  89.33%   │      89.33%      │         │
-  │  FNN                │  89.17%   │      89.50%      │ +0.33%  │
-  │  CNN                │  90.00%   │      90.00%      │         │
-  │  RNN (BiLSTM)       │  89.67%   │      90.00%      │ +0.33%  │
-  │  Ensemble           │  90.33%   │      90.17%      │ best    │
-  └─────────────────────┴───────────┴──────────────────┴─────────┘
+## Model Performance
 
-  Robustness at low SNR (Ensemble):
-    -5 dB  →  Standard: 35.2%  |  Impairment-Aware: 38.0%  (+2.8%)
-     0 dB  →  Standard: 52.3%  |  Impairment-Aware: 55.8%  (+3.5%)
-     5 dB  →  Standard: 65.8%  |  Impairment-Aware: 68.3%  (+2.5%)
+### Confusion Matrices
 
-  REFERENCE
-================================================================================
+| Plot                     | Accuracy |
+| ------------------------ | -------- |
+| `confusion_svm.png`      | 89.3%    |
+| `confusion_fnn.png`      | 89.2%    |
+| `confusion_cnn.png`      | 90.0%    |
+| `confusion_rnn.png`      | 89.7%    |
+| `confusion_ensemble.png` | 90.3%    |
 
-  [1] W. Lee and S. Y. Baek, "Deep neural network-aided radio frequency
-      fingerprinting for identification of near field communication tags,"
-      SSRN Preprint, 2024. https://ssrn.com/abstract=4994846
+### `model_comparison.png`
+
+Comparison of:
+
+* Standard Training
+* Impairment-Aware Training
+
+---
+
+### `training_curves.png`
+
+Training and validation:
+
+* Loss curves
+* Accuracy curves
+* FNN vs CNN vs RNN convergence behavior
+
+---
+
+## Novelty Evaluation
+
+### `novelty_robustness_gain.png`
+
+**Key Novelty Figure**
+
+Shows ensemble accuracy versus SNR:
+
+* Range: -5 dB to 30 dB
+* Standard vs Impairment-Aware Training
+* Shaded region indicates robustness improvement
+
+---
+
+## Open-Set Recognition
+
+### `openset_detection.png`
+
+Confidence score distributions for:
+
+* Known tags (1–4)
+* Unseen tags (5–6)
+
+Demonstrates open-set rejection capability.
+
+---
+
+## ROC Analysis
+
+### `roc_curves.png`
+
+* One-vs-Rest ROC Curves
+* AUC values for all six classes
+* Evaluated using the impairment-aware ensemble
+
+---
+
+# Arduino Sketch Usage
+
+## Required Library
+
+Install from Arduino IDE:
+
+```text
+Tools → Manage Libraries
+```
+
+Search:
+
+```text
+MFRC522
+```
+
+Install:
+
+```text
+MFRC522 by GithubCommunity
+```
+
+---
+
+## Data Collection (`nfc_scanner.ino`)
+
+1. Open `nfc_scanner.ino`
+2. Select **Tools → Board → Arduino Uno**
+3. Select the correct COM port
+4. Upload the sketch
+5. Open Serial Monitor (115200 baud)
+6. Type `1` and press Enter
+7. Place Tag 1 on the reader
+8. Hold still until 500 samples are collected
+9. Repeat using `2` for Tag 2
+10. Save generated CSV rows
+
+---
+
+## Demonstration Mode (`demo_printer.ino`)
+
+1. Open `demo_printer.ino`
+2. Upload to Arduino Uno
+3. Open Serial Monitor (115200 baud)
+4. The sketch prints 100 realistic readings
+5. One sample is printed every second
+6. Stops automatically after 100 samples
+
+> No NFC hardware is required for the demo mode.
+
+---
+
+# Dataset Description
+
+## File Information
+
+| Property | Value             |
+| -------- | ----------------- |
+| File     | `nfc_dataset.csv` |
+| Rows     | 3000              |
+| Classes  | 6 Tags            |
+| Columns  | 7                 |
+
+---
+
+## Features
+
+### `tag_label`
+
+Class label (1–6).
+
+* Tags 1–2: Real hardware profiles
+* Tags 3–6: Synthetic profiles based on literature
+
+---
+
+### `response_us`
+
+ATQA response latency (μs).
+
+Primary RF fingerprint feature.
+
+| Tag   | Mean Response Time |
+| ----- | ------------------ |
+| Tag 1 | 278 μs             |
+| Tag 2 | 285 μs             |
+| Tag 3 | 291 μs             |
+| Tag 4 | 297 μs             |
+| Tag 5 | 303 μs             |
+| Tag 6 | 309 μs             |
+
+Range:
+
+```text
+265 – 325 μs
+```
+
+---
+
+### `atqa0`
+
+First ISO14443A ATQA byte.
+
+```text
+Value = 4
+```
+
+---
+
+### `atqa1`
+
+Second ISO14443A ATQA byte.
+
+```text
+Value = 0
+```
+
+---
+
+### `rise_time_ns`
+
+Load modulation pulse rise time.
+
+Range:
+
+```text
+120 – 200 ns
+```
+
+Reflects:
+
+* Coil Q-factor
+* Impedance variation
+
+---
+
+### `phase_jitter`
+
+Subcarrier phase instability coefficient.
+
+Range:
+
+```text
+0.02 – 0.40
+```
+
+Reflects oscillator stability.
+
+---
+
+### `gain_reg`
+
+MFRC522 antenna gain register.
+
+Possible values:
+
+```text
+40, 48, 56
+```
+
+Acts as a proxy for coupling strength.
+
+---
+
+## Important Note
+
+UID bytes are intentionally excluded.
+
+A UID is a digital identifier and can be cloned easily. Including UID information would make classification trivial and defeat the objective of physical-layer RF fingerprinting.
+
+---
+
+# Model Results
+
+| Model        | Standard Training | Impairment-Aware | Improvement  |
+| ------------ | ----------------- | ---------------- | ------------ |
+| SVM          | 89.33%            | 89.33%           | 0.00%        |
+| FNN          | 89.17%            | 89.50%           | +0.33%       |
+| CNN          | 90.00%            | 90.00%           | 0.00%        |
+| RNN (BiLSTM) | 89.67%            | 90.00%           | +0.33%       |
+| Ensemble     | **90.33%**        | 90.17%           | Best Overall |
+
+---
+
+## Low-SNR Robustness (Ensemble)
+
+| SNR   | Standard | Impairment-Aware | Gain  |
+| ----- | -------- | ---------------- | ----- |
+| -5 dB | 35.2%    | 38.0%            | +2.8% |
+| 0 dB  | 52.3%    | 55.8%            | +3.5% |
+| 5 dB  | 65.8%    | 68.3%            | +2.5% |
+
+---
+
+# Reference
+
+**[1]** W. Lee and S. Y. Baek,
+
+*"Deep Neural Network-Aided Radio Frequency Fingerprinting for Identification of Near Field Communication Tags"*, SSRN Preprint, 2024.
+
+https://ssrn.com/abstract=4994846
