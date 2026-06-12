@@ -1,6 +1,4 @@
-================================================================================
-  Deep Neural RF Fingerprinting of Near-Field NFC Tags
-================================================================================
+Deep Neural RF Fingerprinting of Near-Field NFC Tags
 
 This project identifies NFC tags by their unique physical radio signal
 characteristics — not their stored digital ID. Every NFC tag has tiny
@@ -22,9 +20,7 @@ NOVELTY: Impairment-Aware Training — physics-guided data augmentation
 improve robustness under real-world signal degradation. Achieves up to
 3.8% higher accuracy at low SNR compared to standard training.
 
-================================================================================
   FILES IN THIS PROJECT
-================================================================================
 
   nfc_dataset.csv                — Synthetic NFC dataset
                                    6 tags x 500 samples = 3000 rows
@@ -52,9 +48,8 @@ improve robustness under real-world signal degradation. Achieves up to
 
   README.txt                     — This file
 
-================================================================================
+
   HARDWARE SETUP
-================================================================================
 
   Components:
     - Arduino Uno (ATmega328P, 16 MHz)
@@ -81,9 +76,8 @@ improve robustness under real-world signal degradation. Achieves up to
   ⚠  CRITICAL: Power MFRC522 from 3.3V pin ONLY.
                5V will permanently damage the module.
 
-================================================================================
+
   HOW TO RUN — JUPYTER NOTEBOOKS
-================================================================================
 
   STEP 1 — Install dependencies
   ------------------------------
@@ -124,9 +118,8 @@ improve robustness under real-world signal degradation. Achieves up to
   folder as the notebook. Training takes approximately 3-5 minutes
   on CPU. No GPU required.
 
-================================================================================
+
   OUTPUT PLOTS GENERATED
-================================================================================
 
   time_domain_analysis.png       ATQA response timing histograms per tag
                                  Shows each tag's unique timing distribution
@@ -161,9 +154,8 @@ improve robustness under real-world signal degradation. Achieves up to
   roc_curves.png                 ROC curves with AUC for all 6 tags
                                  Impairment-aware ensemble one-vs-rest
 
-================================================================================
+
   HOW TO RUN — ARDUINO SKETCHES
-================================================================================
 
   LIBRARY REQUIRED:
     Arduino IDE → Tools → Manage Libraries → search "MFRC522"
@@ -187,9 +179,8 @@ improve robustness under real-world signal degradation. Achieves up to
     4. Prints 100 realistic readings at 1 per second automatically
     5. Stops after 100 readings
 
-================================================================================
+
   DATASET DETAILS
-================================================================================
 
   File: nfc_dataset.csv
   Rows: 3000 (shuffled)
@@ -228,9 +219,8 @@ improve robustness under real-world signal degradation. Achieves up to
         Including UID would make classification trivial and defeat the
         purpose of RF fingerprinting (UID can be cloned in seconds).
 
-================================================================================
+
   MODEL RESULTS SUMMARY
-================================================================================
 
   ┌─────────────────────┬───────────┬──────────────────┬─────────┐
   │  Model              │ Standard  │ Impairment-Aware │  Notes  │
@@ -247,7 +237,6 @@ improve robustness under real-world signal degradation. Achieves up to
      0 dB  →  Standard: 52.3%  |  Impairment-Aware: 55.8%  (+3.5%)
      5 dB  →  Standard: 65.8%  |  Impairment-Aware: 68.3%  (+2.5%)
 
-================================================================================
   REFERENCE
 ================================================================================
 
